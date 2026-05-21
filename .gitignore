@@ -1,0 +1,13 @@
+.cursor/
+node_modules
+dist
+coverage
+*.tsbuildinfo
+*.local
+
+# Env (never commit secrets)
+.env
+.env.*
+!.env.example
+
+.DS_Store
