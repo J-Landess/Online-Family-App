@@ -6,6 +6,7 @@ import type {
   Chore,
   Doctor,
   DrivingLesson,
+  DrivingQuizResult,
   Expense,
   FreeItem,
   HealthLog,
@@ -62,6 +63,7 @@ interface AppState {
   doctors: Doctor[];
   healthLogs: HealthLog[];
   drivingLessons: DrivingLesson[];
+  drivingQuizResults: DrivingQuizResult[];
   expenses: Expense[];
   freeItems: FreeItem[];
   anonymousPosts: AnonymousPost[];
@@ -83,6 +85,8 @@ interface AppActions {
   addAnonymousComment: (postId: string, body: string, authorId: string) => void;
   upsertHealthProfile: (p: HealthProfile) => void;
   addDrivingLesson: (lesson: Omit<DrivingLesson, "id">) => void;
+  saveDrivingQuizResult: (result: Omit<DrivingQuizResult, "id">) => string;
+  shareDrivingQuizResult: (id: string) => void;
   addExpense: (e: Omit<Expense, "id">) => void;
   addFreeItem: (f: Omit<FreeItem, "id">) => void;
 }
@@ -98,6 +102,7 @@ export const useAppStore = create<AppState & AppActions>((set) => ({
   doctors: sampleDoctors,
   healthLogs: sampleHealthLogs,
   drivingLessons: sampleDrivingLessons,
+  drivingQuizResults: [],
   expenses: sampleExpenses,
   freeItems: sampleFreeItems,
   anonymousPosts: sampleAnonymousPosts,
@@ -238,6 +243,32 @@ export const useAppStore = create<AppState & AppActions>((set) => ({
     set((state) => ({
       drivingLessons: [{ ...lesson, id: uid("dl") }, ...state.drivingLessons],
     })),
+
+  saveDrivingQuizResult: (result) => {
+    const id = uid("quiz");
+    set((state) => ({
+      drivingQuizResults: [{ ...result, id }, ...state.drivingQuizResults],
+    }));
+    return id;
+  },
+
+  shareDrivingQuizResult: (id) =>
+    set((state) => {
+      const target = state.drivingQuizResults.find((r) => r.id === id);
+      if (!target || target.sharedWithFamily) return state;
+      const updated: DrivingQuizResult = { ...target, sharedWithFamily: true };
+      return {
+        drivingQuizResults: state.drivingQuizResults.map((r) =>
+          r.id === id ? updated : r,
+        ),
+        notifications: pushNotification(
+          state.notifications,
+          "driving_quiz_shared",
+          "Driving practice quiz",
+          `${updated.displayName} scored ${updated.correctCount}/${updated.questionCount} (${updated.percentCorrect}%) on the handbook quiz.`,
+        ),
+      };
+    }),
 
   addExpense: (e) =>
     set((state) => ({

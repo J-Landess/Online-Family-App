@@ -1,5 +1,9 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { PageHeader } from "@/components/layout/PageHeader";
+import { NEVADA_DRIVER_HANDBOOK_URL } from "@/data/drivingQuizQuestions";
+import { DrivingQuizPanel } from "@/features/driving/DrivingQuizPanel";
+import { useAuth } from "@/features/auth/AuthProvider";
+import { resolveActiveFamilyUser } from "@/lib/activeUser";
 import { useAppStore } from "@/store/appStore";
 
 const skillsSeed = [
@@ -12,11 +16,21 @@ const skillsSeed = [
 ];
 
 export function DrivingPage() {
+  const { user: authUser } = useAuth();
+  const activeUser = useMemo(() => resolveActiveFamilyUser(authUser), [authUser]);
+  const canShareResults = activeUser?.id === "regan";
+
   const lessons = useAppStore((s) => s.drivingLessons);
+  const quizResults = useAppStore((s) => s.drivingQuizResults);
   const addLesson = useAppStore((s) => s.addDrivingLesson);
   const [topic, setTopic] = useState("");
   const [hours, setHours] = useState("1");
   const [instructor, setInstructor] = useState("Justin");
+
+  const sharedResults = quizResults.filter((r) => r.sharedWithFamily);
+  const reganPrivateResults = quizResults.filter(
+    (r) => r.userId === "regan" && !r.sharedWithFamily,
+  );
 
   return (
     <div>
@@ -25,10 +39,57 @@ export function DrivingPage() {
         <section className="rounded-2xl border border-slate-200 bg-amber-50 p-4 text-amber-950">
           <h2 className="font-semibold">Nevada Driver Handbook</h2>
           <p className="mt-1 text-sm">
-            Upload the PDF to Supabase Storage bucket <code className="rounded bg-white px-1">handbooks</code>{" "}
-            (see README). This UI stays local until Slice 4 Storage is configured.
+            Official study book from Nevada DMV — use it with the practice quiz below.
           </p>
+          <a
+            href={NEVADA_DRIVER_HANDBOOK_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-4 inline-flex items-center gap-2 rounded-lg bg-amber-900 px-4 py-2.5 text-sm font-semibold text-amber-50 hover:bg-amber-950"
+          >
+            Open handbook (PDF)
+            <span aria-hidden>↗</span>
+          </a>
         </section>
+
+        <DrivingQuizPanel activeUser={activeUser} canShareResults={canShareResults} />
+
+        {canShareResults && reganPrivateResults.length > 0 ? (
+          <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+            <h2 className="text-lg font-semibold text-slate-900">Your recent quizzes</h2>
+            <p className="mt-1 text-sm text-slate-600">Only you see these until you share.</p>
+            <ul className="mt-3 space-y-2">
+              {reganPrivateResults.slice(0, 5).map((r) => (
+                <li
+                  key={r.id}
+                  className="rounded-lg border border-slate-100 bg-slate-50 px-3 py-2 text-sm text-slate-700"
+                >
+                  {new Date(r.completedAt).toLocaleString()} — {r.correctCount}/{r.questionCount}{" "}
+                  ({r.percentCorrect}%)
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
+
+        {sharedResults.length > 0 ? (
+          <section className="rounded-2xl border border-rose-100 bg-rose-50/50 p-4">
+            <h2 className="text-lg font-semibold text-slate-900">Family quiz results</h2>
+            <p className="mt-1 text-sm text-slate-600">Shared practice scores from Regan.</p>
+            <ul className="mt-3 space-y-2">
+              {sharedResults.map((r) => (
+                <li
+                  key={r.id}
+                  className="rounded-lg border border-rose-100 bg-white px-3 py-2 text-sm text-slate-800"
+                >
+                  <span className="font-semibold">{r.displayName}</span> —{" "}
+                  {r.correctCount}/{r.questionCount} ({r.percentCorrect}%) ·{" "}
+                  {new Date(r.completedAt).toLocaleDateString()}
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
 
         <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
           <h2 className="text-lg font-semibold text-slate-900">Log a lesson</h2>

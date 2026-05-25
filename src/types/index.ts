@@ -64,7 +64,8 @@ export type NotificationKind =
   | "event_time_changed"
   | "shopping_updated"
   | "chore_assigned"
-  | "vehicle_conflict";
+  | "vehicle_conflict"
+  | "driving_quiz_shared";
 
 export interface Notification {
   id: string;
@@ -174,6 +175,18 @@ export interface DrivingLesson {
   topic: string;
   skillsCompleted: string[];
   notes?: string;
+}
+
+export interface DrivingQuizResult {
+  id: string;
+  userId: string;
+  displayName: string;
+  completedAt: string;
+  questionCount: number;
+  correctCount: number;
+  percentCorrect: number;
+  /** When true, visible to the whole family and surfaced in notifications */
+  sharedWithFamily: boolean;
 }
 
 export type ExpenseCategory =
